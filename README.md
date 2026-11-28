@@ -19,7 +19,7 @@ A personal safety system: a Flutter mobile app, a REST API and a website with an
 
 ## DEMO
 
-### [▶ Watch the DEMO video](DEMO.mp4)
+### [▶ Watch the DEMO video](Demo.mp4)
 
 ---
 
