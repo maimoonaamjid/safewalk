@@ -1,7 +1,7 @@
 name: safewalk
 description: SafeWalk - a sensor-based personal safety app (Mobile Application Development semester project).
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.1.0+3
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -17,6 +17,9 @@ dependencies:
   geolocator: ^12.0.0         # GPS location
   url_launcher: ^6.3.0        # open SMS app, dialer, maps
   share_plus: ^10.0.0         # share alert via WhatsApp etc.
+  http: ^1.2.2                # REST API calls to the SafeWalk server
+  battery_plus: ^6.2.0        # battery level (low-battery alert)
+  speech_to_text: ^7.0.0      # voice-activated SOS (secret word)
 
 dev_dependencies:
   flutter_test:

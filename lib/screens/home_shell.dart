@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'community_screen.dart';
 import 'contacts_screen.dart';
 import 'history_screen.dart';
 import 'home_screen.dart';
@@ -23,6 +24,7 @@ class _HomeShellState extends State<HomeShell> {
     final pages = <Widget>[
       HomeScreen(onOpenContacts: () => setState(() => _index = 1)),
       const ContactsScreen(),
+      const CommunityScreen(),
       const HistoryScreen(),
       const SettingsScreen(),
     ];
@@ -41,6 +43,10 @@ class _HomeShellState extends State<HomeShell> {
               icon: Icon(Icons.people_alt_outlined),
               selectedIcon: Icon(Icons.people_alt),
               label: 'Contacts'),
+          NavigationDestination(
+              icon: Icon(Icons.groups_outlined),
+              selectedIcon: Icon(Icons.groups),
+              label: 'Community'),
           NavigationDestination(icon: Icon(Icons.history), label: 'History'),
           NavigationDestination(
               icon: Icon(Icons.settings_outlined),

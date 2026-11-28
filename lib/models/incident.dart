@@ -7,6 +7,7 @@ class Incident {
     this.longitude,
     required this.triggerType,
     required this.status,
+    this.synced = false,
   });
 
   final int? id;
@@ -20,6 +21,9 @@ class Incident {
   /// 'sent' or 'cancelled'.
   final String status;
 
+  /// true once this alert has been uploaded to the server.
+  final bool synced;
+
   bool get wasSent => status == 'sent';
   bool get hasLocation => latitude != null && longitude != null;
 
@@ -30,6 +34,7 @@ class Incident {
         'longitude': longitude,
         'trigger_type': triggerType,
         'status': status,
+        'synced': synced ? 1 : 0,
       };
 
   factory Incident.fromMap(Map<String, Object?> m) => Incident(
@@ -39,5 +44,6 @@ class Incident {
         longitude: (m['longitude'] as num?)?.toDouble(),
         triggerType: m['trigger_type'] as String,
         status: m['status'] as String,
+        synced: ((m['synced'] as int?) ?? 0) == 1,
       );
 }

@@ -18,7 +18,13 @@ class DbHelper {
     final path = join(await getDatabasesPath(), 'safewalk.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+              'ALTER TABLE incidents ADD COLUMN synced INTEGER NOT NULL DEFAULT 0');
+        }
+      },
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE contacts(
@@ -34,7 +40,8 @@ class DbHelper {
             latitude REAL,
             longitude REAL,
             trigger_type TEXT NOT NULL,
-            status TEXT NOT NULL
+            status TEXT NOT NULL,
+            synced INTEGER NOT NULL DEFAULT 0
           )''');
       },
     );
@@ -70,9 +77,41 @@ class DbHelper {
     return rows.map(Incident.fromMap).toList();
   }
 
-  Future<void> insertIncident(Incident i) async {
+  Future<int> insertIncident(Incident i) async {
     final db = await database;
-    await db.insert('incidents', i.toMap());
+    return db.insert('incidents', i.toMap());
+  }
+
+  /// Alerts that have not been uploaded to the server yet (oldest first).
+  Future<List<Incident>> getUnsyncedIncidents() async {
+    final db = await database;
+    final rows =
+        await db.query('incidents', where: 'synced = 0', orderBy: 'timestamp ASC');
+    return rows.map(Incident.fromMap).toList();
+  }
+
+  Future<void> markIncidentSynced(int id) async {
+    final db = await database;
+    await db.update('incidents', {'synced': 1}, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// Used when a DIFFERENT account logs in on this phone: the old account's
+  /// alerts must not be uploaded to the new account.
+  Future<void> markAllIncidentsSynced() async {
+    final db = await database;
+    await db.update('incidents', {'synced': 1});
+  }
+
+  /// Replaces every contact (used when contacts are downloaded after login).
+  Future<void> replaceContacts(List<EmergencyContact> list) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('contacts');
+      for (final c in list) {
+        await txn.insert('contacts',
+            {'name': c.name, 'phone': c.phone, 'priority': c.priority});
+      }
+    });
   }
 
   Future<void> deleteIncident(int id) async {

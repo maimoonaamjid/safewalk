@@ -6,11 +6,14 @@ import 'package:geolocator/geolocator.dart';
 
 import '../models/incident.dart';
 import '../services/alert_service.dart';
+import '../services/battery_service.dart';
 import '../services/location_service.dart';
 import '../services/shake_detector.dart';
 import 'contacts_provider.dart';
 import 'incidents_provider.dart';
+import 'medical_provider.dart';
 import 'settings_provider.dart';
+import 'tracking_provider.dart';
 
 /// idle      -> nothing happening
 /// countdown -> trigger pressed, user can still cancel
@@ -20,7 +23,16 @@ enum SosState { idle, countdown, locating, ready }
 
 /// The "brain" of the app: runs the SOS flow and the shake detector.
 class SosProvider extends ChangeNotifier {
-  SosProvider(this._settings, this._contacts, this._incidents) {
+  SosProvider(
+    this._settings,
+    this._contacts,
+    this._incidents, {
+    MedicalProvider? medical,
+    TrackingProvider? tracking,
+  })  : _medical = medical,
+        _tracking = tracking {
+    // A journey that is not finished in time starts the SOS flow.
+    _tracking?.onJourneyOverdue = () => trigger('Journey');
     _shake = ShakeDetector(
       onShake: () => trigger('Shake'),
       threshold: _settings.shakeThreshold,
@@ -32,6 +44,8 @@ class SosProvider extends ChangeNotifier {
   final SettingsProvider _settings;
   final ContactsProvider _contacts;
   final IncidentsProvider _incidents;
+  final MedicalProvider? _medical;
+  final TrackingProvider? _tracking;
   late final ShakeDetector _shake;
 
   SosState state = SosState.idle;
@@ -79,11 +93,30 @@ class SosProvider extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _fire() async {
+  /// Low-battery alert: no countdown (it is not an emergency gesture), the
+  /// message is prepared straight away.
+  void startBatteryAlert(int level) {
+    if (state != SosState.idle) return;
+    triggerType = 'Battery';
+    HapticFeedback.heavyImpact();
+    _fire(
+      template: 'LOW BATTERY: my phone battery is at $level% and may switch off '
+          'soon. Please contact me.',
+    );
+  }
+
+  Future<void> _fire({String? template}) async {
     state = SosState.locating;
     _notify();
     position = await LocationService.getCurrent();
-    message = AlertService.buildMessage(_settings.messageTemplate, position);
+    final battery = await BatteryService.level();
+    message = AlertService.buildMessage(
+      template ?? _settings.messageTemplate,
+      position,
+      battery: battery,
+      medical: _medical?.alertSummary,
+      trackLink: _tracking?.link,
+    );
     await _incidents.add(Incident(
       time: DateTime.now(),
       latitude: position?.latitude,

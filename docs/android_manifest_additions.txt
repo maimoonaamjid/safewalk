@@ -1,11 +1,26 @@
 Open:  android/app/src/main/AndroidManifest.xml
 
-1) Add these two lines INSIDE <manifest ...>, ABOVE the <application> tag:
+1) Add these lines INSIDE <manifest ...>, ABOVE the <application> tag:
 
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.BLUETOOTH"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
 
-2) Add this block INSIDE <manifest ...>, BELOW the closing </application> tag.
+2) In the <application ...> tag add this attribute (needed because the
+   development server uses http, not https):
+
+    android:usesCleartextTraffic="true"
+
+   Example:  <application
+                 android:label="SafeWalk"
+                 android:usesCleartextTraffic="true"
+                 ... >
+
+3) Add this block INSIDE <manifest ...>, BELOW the closing </application> tag.
    (If a <queries> block already exists, add only the three <intent> items
    inside that existing <queries>. Do not create a second <queries> block.)
 
@@ -22,6 +37,14 @@ Open:  android/app/src/main/AndroidManifest.xml
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
         </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
     </queries>
 
-3) Optional: change android:label="safewalk" to android:label="SafeWalk".
+RECORD_AUDIO and the RecognitionService query are needed ONLY for the
+voice-activated SOS feature. The BLUETOOTH lines let speech recognition work
+with Bluetooth headsets.
+
+Note: usesCleartextTraffic is only for development. A real release should use
+an https server and remove this attribute.

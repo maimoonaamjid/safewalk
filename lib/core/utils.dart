@@ -23,3 +23,16 @@ String formatDuration(int seconds) {
   final s = (seconds % 60).toString().padLeft(2, '0');
   return '$m:$s';
 }
+
+/// Server times look like "2026-11-17 12:30:00" (UTC). Shows them in local time.
+String formatServerTime(String s) {
+  if (s.isEmpty) return '';
+  final d = DateTime.tryParse('${s.replaceFirst(' ', 'T')}Z');
+  return d == null ? s : formatDateTime(d.toLocal());
+}
+
+/// Parses a server time like "2026-11-17 12:30:00" (UTC). Returns null if empty.
+DateTime? parseServerTime(String? s) {
+  if (s == null || s.isEmpty) return null;
+  return DateTime.tryParse('${s.replaceFirst(' ', 'T')}Z');
+}

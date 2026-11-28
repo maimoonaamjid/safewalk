@@ -4,15 +4,22 @@ import 'package:provider/provider.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../core/utils.dart';
+import '../providers/auth_provider.dart';
 import '../providers/check_in_provider.dart';
 import '../providers/contacts_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/tracking_provider.dart';
 import '../providers/sos_provider.dart';
 import '../services/alert_service.dart';
 import '../services/location_service.dart';
 import '../widgets/soft_card.dart';
 import '../widgets/sos_button.dart';
 import 'fake_call_screen.dart';
+import 'helplines_screen.dart';
+import 'medical_screen.dart';
+import 'nearby_screen.dart';
+import 'tips_screen.dart';
+import 'tracking_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onOpenContacts});
@@ -100,6 +107,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = context.watch<SettingsProvider>();
     final contacts = context.watch<ContactsProvider>();
     final checkIn = context.watch<CheckInProvider>();
+    final auth = context.watch<AuthProvider>();
+    final tracking = context.watch<TrackingProvider>();
     final cs = Theme.of(context).colorScheme;
 
     return SafeArea(
@@ -161,6 +170,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 label: '${settings.countdownSeconds}s cancel time',
                 color: AppTheme.brand,
               ),
+              _StatusChip(
+                icon: auth.isLoggedIn ? Icons.cloud_done : Icons.cloud_off,
+                label: auth.isLoggedIn ? 'Account synced' : 'Guest mode',
+                color: auth.isLoggedIn ? AppTheme.success : AppTheme.warning,
+              ),
+              if (settings.voiceEnabled)
+                _StatusChip(
+                  icon: Icons.mic,
+                  label: 'Voice SOS on',
+                  color: AppTheme.success,
+                ),
             ],
           ),
 
@@ -231,6 +251,38 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 14),
           ],
 
+          // ---- live sharing running ----
+          if (tracking.active) ...[
+            SoftCard(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const TrackingScreen())),
+              color: fade(
+                  tracking.session!.status == 'overdue'
+                      ? AppTheme.danger
+                      : AppTheme.success,
+                  0.14),
+              child: Row(
+                children: [
+                  Icon(Icons.share_location,
+                      color: tracking.session!.status == 'overdue'
+                          ? AppTheme.danger
+                          : AppTheme.success),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      tracking.session!.status == 'overdue'
+                          ? 'Journey overdue. Tap to open.'
+                          : 'Sharing your live location. Tap to open.',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
           // ---- quick actions ----
           const Text('Quick actions',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -239,7 +291,7 @@ class _HomeScreenState extends State<HomeScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisCount: 2,
-            childAspectRatio: 1.55,
+            childAspectRatio: 1.3,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             children: [
@@ -270,6 +322,54 @@ class _HomeScreenState extends State<HomeScreen> {
                 sub: 'Police helpline',
                 color: const Color(0xFF0EA5E9),
                 onTap: () => AlertService.call(AppConstants.police.number),
+              ),
+              _ActionTile(
+                icon: Icons.lightbulb_outline,
+                label: 'Safety tips',
+                sub: 'Advice from the admin',
+                color: const Color(0xFFF59E0B),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TipsScreen())),
+              ),
+              _ActionTile(
+                icon: Icons.contact_phone,
+                label: 'Helplines',
+                sub: 'All emergency numbers',
+                color: AppTheme.success,
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HelplinesScreen())),
+              ),
+              _ActionTile(
+                icon: Icons.share_location,
+                label: 'Live location',
+                sub: 'Share with a link',
+                color: const Color(0xFF0EA5E9),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TrackingScreen())),
+              ),
+              _ActionTile(
+                icon: Icons.route,
+                label: 'Journey monitor',
+                sub: 'Alert if you are late',
+                color: const Color(0xFF7C3AED),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const TrackingScreen(journeyMode: true))),
+              ),
+              _ActionTile(
+                icon: Icons.local_hospital_outlined,
+                label: 'Nearby help',
+                sub: 'Hospitals, police...',
+                color: AppTheme.danger,
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const NearbyScreen())),
+              ),
+              _ActionTile(
+                icon: Icons.medical_information,
+                label: 'Medical ID',
+                sub: 'Blood group, allergies',
+                color: const Color(0xFFDB2777),
+                onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MedicalScreen())),
               ),
             ],
           ),

@@ -194,6 +194,16 @@ class _IncidentTile extends StatelessWidget {
               ],
             ),
           ),
+          Tooltip(
+            message: incident.synced ? 'Saved on the server' : 'Not uploaded yet',
+            child: Icon(
+              incident.synced ? Icons.cloud_done : Icons.cloud_off,
+              size: 18,
+              color: incident.synced
+                  ? AppTheme.success
+                  : cs.onSurface.withAlpha(110),
+            ),
+          ),
           IconButton(
             tooltip: 'Delete',
             icon: const Icon(Icons.delete_outline),

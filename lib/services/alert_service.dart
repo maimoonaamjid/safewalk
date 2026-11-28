@@ -13,11 +13,22 @@ class AlertService {
   static String mapsLink(double lat, double lng) =>
       'https://maps.google.com/?q=$lat,$lng';
 
-  static String buildMessage(String template, Position? pos) {
+  static String buildMessage(
+    String template,
+    Position? pos, {
+    int? battery,
+    String? medical,
+    String? trackLink,
+  }) {
     final location = pos == null
         ? 'My location could not be detected.'
         : 'My location: ${mapsLink(pos.latitude, pos.longitude)}';
-    return '$template\n$location\nSent by SafeWalk at ${formatDateTime(DateTime.now())}';
+    final lines = <String>[template, location];
+    if (battery != null) lines.add('Phone battery: $battery%');
+    if (trackLink != null) lines.add('Follow my live location: $trackLink');
+    if (medical != null && medical.isNotEmpty) lines.add(medical);
+    lines.add('Sent by SafeWalk at ${formatDateTime(DateTime.now())}');
+    return lines.join('\n');
   }
 
   static Future<bool> _open(String url) async {
@@ -38,6 +49,9 @@ class AlertService {
 
   static Future<bool> openMap(double lat, double lng) =>
       _open('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
+
+  static Future<bool> openDirections(double lat, double lng) => _open(
+      'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=walking');
 
   static Future<void> share(String text) => Share.share(text);
 }
