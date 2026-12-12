@@ -1,5 +1,32 @@
 'use strict';
-const Database = require('better-sqlite3');
+/* Two SQLite engines are supported, so installation never needs a C++ compiler:
+ *  1. better-sqlite3 (optional dependency) if npm could install it
+ *  2. the SQLite built into Node.js 22.5+ (node:sqlite) otherwise
+ * Both are wrapped to look the same to the rest of the server. */
+function connect(file) {
+  try {
+    if (process.env.SAFEWALK_SQLITE === 'node') throw new Error('forced built-in engine');
+    const Database = require('better-sqlite3');
+    return new Database(file);
+  } catch (_) { /* not installed: use the built-in engine */ }
+  let DatabaseSync;
+  try {
+    ({ DatabaseSync } = require('node:sqlite'));
+  } catch (_) {
+    throw new Error('No SQLite engine found. Install the newest Node.js LTS (22.5 or newer) from nodejs.org, then run npm install again.');
+  }
+  const raw = new DatabaseSync(file);
+  return {
+    exec: sql => raw.exec(sql),
+    pragma: text => { raw.exec(`PRAGMA ${text}`); },
+    prepare: sql => raw.prepare(sql),
+    transaction: fn => (...args) => {
+      raw.exec('BEGIN');
+      try { const result = fn(...args); raw.exec('COMMIT'); return result; }
+      catch (err) { raw.exec('ROLLBACK'); throw err; }
+    },
+  };
+}
 const bcrypt = require('bcryptjs');
 
 const SCHEMA = `
@@ -123,7 +150,7 @@ const DEFAULT_TIPS = [
 ];
 
 function openDb(file) {
-  const db = new Database(file);
+  const db = connect(file);
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);

@@ -12,7 +12,7 @@ One server gives you three things:
 
 ## Run it
 
-1. Install **Node.js 18 or newer** from nodejs.org.
+1. Install the newest **Node.js LTS (22.5 or newer)** from nodejs.org. Newer Node has SQLite built in, so no C++ build tools are needed. (Node 18 or 20 also works if npm can install the optional `better-sqlite3` package.)
 2. Open a terminal in this `server` folder and run:
 
 ```
@@ -32,13 +32,17 @@ If the phone cannot reach the server, allow Node.js through the firewall (Window
 netsh advfirewall firewall add rule name="SafeWalk 3000" dir=in action=allow protocol=TCP localport=3000
 ```
 
-## Run the tests
+## Run the automated tests
+
+`npm test` runs the code-level tests (21 tests). To test with the built-in database engine instead of `better-sqlite3`, set `SAFEWALK_SQLITE=node` first.
+
+## About the automated tests
 
 ```
 npm test
 ```
 
-The 20 tests start the server in memory and check registration, login, validation, contacts, alerts, community reports, admin permissions, blocking, password change, login lockout, live tracking, journey monitoring (overdue, arrived, expired), the privacy of the public link, the medical profile and nearby places.
+The tests start the server in memory and check registration, login, validation, contacts, alerts, community reports, admin permissions, blocking, password change, login lockout, live tracking, journey monitoring (overdue, arrived, expired), the privacy of the public link, the medical profile and nearby places.
 
 ## Database (SQLite file `data.db`, created automatically)
 

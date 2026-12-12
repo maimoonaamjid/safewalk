@@ -248,7 +248,7 @@ function createApp(dbFile, opts = {}) {
     res.json({ reports, radius_km: radius });
   });
 
-  api.get('/reports/mine', auth, (req, res) => {
+  api.get(['/reports', '/reports/mine'], auth, (req, res) => {
     res.json({ reports: db.prepare('SELECT id,category,description,latitude,longitude,status,created_at FROM reports WHERE user_id = ? ORDER BY id DESC LIMIT 100').all(req.user.id) });
   });
 
@@ -280,7 +280,7 @@ function createApp(dbFile, opts = {}) {
   });
   const addMinutes = n => db.prepare("SELECT datetime('now', ?) d").get(`+${Math.round(n)} minutes`).d;
 
-  api.post('/tracking/start', auth, (req, res) => {
+  api.post(['/tracking/start', '/tracking'], auth, (req, res) => {
     const destination = clean(req.body.destination, 100) || null;
     const etaMin = toNum(req.body.eta_minutes);
     const shareMin = toNum(req.body.share_minutes) ?? 120;
@@ -296,7 +296,7 @@ function createApp(dbFile, opts = {}) {
     res.status(201).json({ session: sessionJson(s) });
   });
 
-  api.get('/tracking/mine', auth, (req, res) => {
+  api.get(['/tracking/mine', '/tracking'], auth, (req, res) => {
     const s = db.prepare(`${SESSION_SQL} WHERE t.user_id = ? AND t.status = 'active' ORDER BY t.id DESC LIMIT 1`).get(req.user.id);
     res.json({ session: s && !s.expired ? sessionJson(s) : null });
   });
@@ -347,7 +347,7 @@ function createApp(dbFile, opts = {}) {
     doctor_name: r ? r.doctor_name : '', doctor_phone: r ? r.doctor_phone : '', share_in_alerts: r ? r.share_in_alerts : 0,
   });
   api.get('/medical', auth, (req, res) => res.json({ medical: medicalJson(medicalRow(req.user.id)) }));
-  api.put('/medical', auth, (req, res) => {
+  const saveMedical = (req, res) => {
     const b = req.body || {};
     const blood = clean(b.blood_group, 4);
     const doctorPhone = cleanPhone(b.doctor_phone);
@@ -365,7 +365,9 @@ function createApp(dbFile, opts = {}) {
         doctor_phone=excluded.doctor_phone, share_in_alerts=excluded.share_in_alerts, updated_at=excluded.updated_at`)
       .run(req.user.id, row.blood_group, row.allergies, row.conditions, row.medications, row.emergency_note, row.doctor_name, row.doctor_phone, row.share_in_alerts);
     res.json({ medical: medicalJson(medicalRow(req.user.id)) });
-  });
+  };
+  api.put('/medical', auth, saveMedical);
+  api.post('/medical', auth, saveMedical);
 
   // ---------- nearby emergency services ----------
   // Real places come from OpenStreetMap (Overpass API, cached for 10 minutes).

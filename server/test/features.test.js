@@ -191,3 +191,27 @@ test('new alert trigger types are accepted', async () => {
     assert.equal(r.status, 201, t);
   }
 });
+
+test('one URL for read and send (GET + POST) in every module', async () => {
+  const u = await register('modules@example.com');
+  // M1 /medical
+  let r = await call('POST', '/medical', { blood_group: 'O+', allergies: 'Dust' }, u);
+  assert.equal(r.status, 200);
+  r = await call('GET', '/medical', undefined, u);
+  assert.equal(r.body.medical.blood_group, 'O+');
+  // M4 /tracking
+  r = await call('POST', '/tracking', { destination: 'Home', share_minutes: 30 }, u);
+  assert.equal(r.status, 201);
+  r = await call('GET', '/tracking', undefined, u);
+  assert.equal(r.body.session.destination, 'Home');
+  // M5 /reports
+  r = await call('POST', '/reports', { category: 'Other', description: 'Dark alley behind the shop', latitude: 34.1, longitude: 73.2 }, u);
+  assert.equal(r.status, 201);
+  r = await call('GET', '/reports', undefined, u);
+  assert.equal(r.body.reports.length, 1);
+  // M2 /contacts and M3 /alerts already had both
+  r = await call('POST', '/contacts', { name: 'Amna', phone: '03419815630' }, u);
+  assert.equal(r.status, 201);
+  r = await call('GET', '/contacts', undefined, u);
+  assert.equal(r.body.contacts.length, 1);
+});
